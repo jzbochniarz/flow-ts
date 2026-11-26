@@ -1,9 +1,7 @@
 import pytest
 import torch
 
-from flow_ts.models.backbone.dit import (
-    RotaryEmbeddings, SelfAttention, DiTBlock
-)
+from flow_ts.models.backbone.dit import DiTBlock, RotaryEmbeddings, SelfAttention
 
 
 def test_rope_rotation():
@@ -49,7 +47,6 @@ def test_rope_rejects_invalid_inputs():
         rope(torch.randn(2, 3, 12, 4))  # Wrong head dimension.
 
 
-
 @pytest.mark.parametrize("use_rope", [False, True])
 @pytest.mark.parametrize("causal", [False, True])
 def test_attention_shape_and_gradients(use_rope, causal):
@@ -60,7 +57,7 @@ def test_attention_shape_and_gradients(use_rope, causal):
         use_rope=use_rope,
         causal=causal,
     )
-    x = torch.randn(2, 8, 32, requires_grad=True) # [B, L, D]
+    x = torch.randn(2, 8, 32, requires_grad=True)  # [B, L, D]
 
     out = attn(x)
 
@@ -97,7 +94,6 @@ def test_attention_future_dependency(causal):
         torch.testing.assert_close(original_prefix, changed_prefix)
     else:
         assert not torch.allclose(original_prefix, changed_prefix)
-
 
 
 def make_block(causal=False):
@@ -143,9 +139,7 @@ def test_block_two_optimizer_steps():
     block = make_block()
 
     # Disable weight decay to isolate updates caused by gradients.
-    optimizer = torch.optim.AdamW(
-        block.parameters(), lr=1e-3, weight_decay=0.0
-    )
+    optimizer = torch.optim.AdamW(block.parameters(), lr=1e-3, weight_decay=0.0)
 
     h = torch.randn(2, 4, 3, 16)
     c = torch.randn_like(h, requires_grad=True)
@@ -178,9 +172,7 @@ def test_block_two_optimizer_steps():
                     assert torch.count_nonzero(parameter.grad) == 0
 
             # Gate rows themselves must receive a learning signal.
-            gate_grads = block.modulation[-1].weight.grad.reshape(
-                9, 16, 16
-            )[[2, 5, 8]]
+            gate_grads = block.modulation[-1].weight.grad.reshape(9, 16, 16)[[2, 5, 8]]
             assert gate_grads.abs().sum() > 0
         else:
             # After one update, gradients reach all three branches.
@@ -194,9 +186,7 @@ def test_block_two_optimizer_steps():
         optimizer.step()
 
         if step == 0:
-            torch.testing.assert_close(
-                tracked, initial_weight, rtol=0, atol=0
-            )
+            torch.testing.assert_close(tracked, initial_weight, rtol=0, atol=0)
 
     assert not torch.equal(tracked, initial_weight)
     assert all(torch.isfinite(p).all() for p in block.parameters())
@@ -215,9 +205,7 @@ def test_block_channel_permutation_equivariance():
         expected = block(h, c)[:, :, permutation]
         actual = block(h[:, :, permutation], c[:, :, permutation])
 
-    torch.testing.assert_close(
-        actual, expected, rtol=1e-5, atol=1e-6
-    )
+    torch.testing.assert_close(actual, expected, rtol=1e-5, atol=1e-6)
 
 
 @pytest.mark.parametrize("causal", [False, True])

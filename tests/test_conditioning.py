@@ -7,9 +7,11 @@ from flow_ts.models.conditioning import FourierTimeEmbedder
 @pytest.mark.parametrize("shape", [(4,), (2, 8, 10)])
 def test_time_embedding(shape):
     embedder = FourierTimeEmbedder(fourier_dim=32, d_model=64)
-    t = torch.linspace(0, 1, steps=shape.numel()).reshape(shape) if isinstance(
-        shape, torch.Size
-    ) else torch.linspace(0, 1, steps=__import__("math").prod(shape)).reshape(shape)
+    t = (
+        torch.linspace(0, 1, steps=shape.numel()).reshape(shape)
+        if isinstance(shape, torch.Size)
+        else torch.linspace(0, 1, steps=__import__("math").prod(shape)).reshape(shape)
+    )
 
     out = embedder(t)
 

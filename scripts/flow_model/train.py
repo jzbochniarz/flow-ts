@@ -1,10 +1,9 @@
 import argparse
 from pathlib import Path
+from typing import cast
 
 import torch
 from omegaconf import DictConfig, OmegaConf
-
-from typing import cast
 
 
 def parse_config_and_args() -> tuple[DictConfig, argparse.Namespace]:
@@ -32,11 +31,12 @@ def parse_config_and_args() -> tuple[DictConfig, argparse.Namespace]:
 
 
 def compute_loss():
-    raise(NotImplementedError)
+    raise (NotImplementedError)
 
 
 def run_one_epoch():
-    raise(NotImplementedError)
+    raise (NotImplementedError)
+
 
 def main() -> None:
     cfg, args = parse_config_and_args()

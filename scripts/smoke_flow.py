@@ -4,8 +4,7 @@ import torch
 from torch.utils.data import DataLoader
 
 from flow_ts.data.dataset import TimeSeriesDataset
-from flow_ts.models import FlowModel
-from flow_ts.models import DiT
+from flow_ts.models import DiT, FlowModel
 from flow_ts.models.conditioning import FourierTimeEmbedder
 from flow_ts.training.flow_matching import (
     flow_matching_loss,
@@ -13,12 +12,9 @@ from flow_ts.training.flow_matching import (
 )
 
 
-
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--data", default="data/processed/heston_train.npz"
-    )
+    parser.add_argument("--data", default="data/processed/heston_train.npz")
     args = parser.parse_args()
 
     torch.manual_seed(42)
@@ -30,18 +26,11 @@ def main() -> None:
         stride=64,
         normalize=True,
     )
-    loader = DataLoader(
-        dataset, batch_size=4, shuffle=True, num_workers=0
-    )
+    loader = DataLoader(dataset, batch_size=4, shuffle=True, num_workers=0)
     x1 = next(iter(loader)).to(device)
 
     d_model = 32
-    backbone = DiT(
-        d_model=d_model,
-        depth=2,
-        num_heads=4,
-        causal=False
-    )
+    backbone = DiT(d_model=d_model, depth=2, num_heads=4, causal=False)
     model = FlowModel(
         backbone=backbone,
         time_embedder=FourierTimeEmbedder(
@@ -87,18 +76,12 @@ def main() -> None:
 
         if i > 0:
             for name, module in components.items():
-                grads = [
-                    p.grad for p in module.parameters() if p.requires_grad
-                ]
-                assert grads and all(g is not None for g in grads), (
-                    f"Missing gradient in {name}."
-                )
+                grads = [p.grad for p in module.parameters() if p.requires_grad]
+                assert grads and all(g is not None for g in grads), f"Missing gradient in {name}."
                 assert all(torch.isfinite(g).all() for g in grads), (
                     f"Non-finite gradient in {name}."
                 )
-                assert any(g.abs().sum() > 0 for g in grads), (
-                    f"All gradients are zero in {name}."
-                )
+                assert any(g.abs().sum() > 0 for g in grads), f"All gradients are zero in {name}."
 
     print(f"Device: {device}")
     print(f"Input: {list(x1.shape)} | Output: {list(prediction.shape)}")

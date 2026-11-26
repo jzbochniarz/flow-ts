@@ -6,6 +6,7 @@ from torch import Tensor, nn
 
 class FourierTimeEmbedder(nn.Module):
     """Fixed sinusoidal time features followed by a trainable MLP."""
+
     freqs: Tensor
 
     def __init__(
@@ -24,9 +25,7 @@ class FourierTimeEmbedder(nn.Module):
 
         half_dim = fourier_dim // 2
         freqs = torch.exp(
-            -math.log(max_period)
-            * torch.arange(half_dim, dtype=torch.float32)
-            / half_dim
+            -math.log(max_period) * torch.arange(half_dim, dtype=torch.float32) / half_dim
         )
         self.register_buffer("freqs", freqs, persistent=False)
         self.time_scale = time_scale
@@ -47,7 +46,5 @@ class FourierTimeEmbedder(nn.Module):
         """
         t = t.to(dtype=self.freqs.dtype).unsqueeze(-1)
         angles = t * self.time_scale * self.freqs
-        features = torch.cat(
-            [torch.sin(angles), torch.cos(angles)], dim=-1
-        )
+        features = torch.cat([torch.sin(angles), torch.cos(angles)], dim=-1)
         return self.mlp(features)

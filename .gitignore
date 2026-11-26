@@ -40,3 +40,6 @@ runs/
 .DS_Store
 .idea/
 .vscode/
+
+# personal files/dirs
+specs/

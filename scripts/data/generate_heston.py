@@ -22,20 +22,23 @@ def build_correlation_matrix(C: int, corr: dict) -> np.ndarray:
     return np.block([[pp, pv], [pv.T, vv]])
 
 
-def main(cfg_path: Path = Path("configs/data/heston_synthetic.yaml")):
+def main(
+    cfg_path: Path = Path("configs/data/heston_synthetic.yaml"),
+    output_dir: Path = Path("data/raw"),
+) -> None:
     cfg = OmegaConf.load(cfg_path)
     C = cfg.n_assets
-    output_dir = Path("data/raw")
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    params = sample_asset_params(
-        C, OmegaConf.to_container(cfg.asset_param_ranges), cfg.asset_sampling_seed
-    )
+    ranges = OmegaConf.to_container(cfg.asset_param_ranges, resolve=True)
+    if not isinstance(ranges, dict):
+        raise TypeError("asset_param_ranges must be a mapping.")
+    params = sample_asset_params(C, ranges, cfg.asset_sampling_seed)
     S0, v0 = params["S0"], params["v0"]
     kappa, theta, xi = params["kappa"], params["theta"], params["xi"]
     Gamma = build_correlation_matrix(C, cfg.correlation)
 
-    mean, std = None, None
+    substeps_per_return = cfg.simulation.substeps_per_return
     for split_name, split_cfg in cfg.splits.items():
         S, v = simulate_heston(
             S0=S0,
@@ -46,18 +49,12 @@ def main(cfg_path: Path = Path("configs/data/heston_synthetic.yaml")):
             xi=xi,
             Gamma=Gamma,
             T=cfg.simulation.T,
-            N_steps=cfg.simulation.N_steps,
+            N_steps=cfg.simulation.N_steps * substeps_per_return,
             N_paths=split_cfg.N_paths,
             seed=split_cfg.seed,
+            sample_every=substeps_per_return,
         )
-        if split_name == "train":
-            mean = S.mean(axis=(0, 1), keepdims=True)
-            std = S.std(axis=(0, 1), keepdims=True) + 1e-6
-        assert mean is not None, (
-            "train split must be listed first in config as stats are derived from it"
-        )
-
-        np.savez(output_dir / f"heston_{split_name}.npz", paths=S, v=v, mean=mean, std=std)
+        np.savez(output_dir / f"heston_{split_name}.npz", paths=S, v=v)
         print(f"Saved {split_name}: {S.shape}")
 
 

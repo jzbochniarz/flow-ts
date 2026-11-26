@@ -90,9 +90,7 @@ class FlowModel(nn.Module):
         observed_mask: Tensor,  # bool [B, N, C]; True if observed
     ) -> Tensor:
         token_times = torch.where(
-            observed_mask, 
-            torch.tensor(1.0, dtype=t.dtype, device=t.device), 
-            t[:, None, None]
+            observed_mask, torch.tensor(1.0, dtype=t.dtype, device=t.device), t[:, None, None]
         )  # [B, N, C]
 
         return self.time_embedder(token_times) + self.status_embedding(

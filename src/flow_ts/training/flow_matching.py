@@ -23,9 +23,7 @@ def interpolate(
 def sample_flow_batch(x1: Tensor) -> tuple[Tensor, Tensor, Tensor]:
     """Return x_t [B, T, C], t [B], target_velocity [B, T, C]."""
     x0 = torch.randn_like(x1)
-    t = torch.randn(
-        x1.shape[0], device=x1.device, dtype=x1.dtype
-    ).sigmoid()
+    t = torch.randn(x1.shape[0], device=x1.device, dtype=x1.dtype).sigmoid()
     x_t, target_velocity = interpolate(x0, x1, t)
     return x_t, t, target_velocity
 

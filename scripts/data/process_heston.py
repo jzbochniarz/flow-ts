@@ -4,37 +4,34 @@ from pathlib import Path
 
 import numpy as np
 
+from flow_ts.data.synthetic_sde import prices_to_log_returns
+
 RAW_DIR = Path("data/raw")
 PROCESSED_DIR = Path("data/processed")
 SPLITS = ["train", "val", "test"]  # order matters — train first, stats derived from it
 
 
-def log_returns(S: np.ndarray) -> np.ndarray:
-    """(N_paths, T, C) prices -> (N_paths, T-1, C) log returns."""
-    log_S = np.log(S)
-    return np.diff(log_S, axis=1)
-
-
-def main():
-    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+def main(raw_dir: Path = RAW_DIR, processed_dir: Path = PROCESSED_DIR) -> None:
+    processed_dir.mkdir(parents=True, exist_ok=True)
 
     mean, std = None, None
     for split in SPLITS:
-        raw = np.load(RAW_DIR / f"heston_{split}.npz")
-        returns = log_returns(raw["paths"])
+        with np.load(raw_dir / f"heston_{split}.npz") as raw:
+            returns = prices_to_log_returns(raw["paths"])
 
         if split == "train":
             mean = returns.mean(axis=(0, 1), keepdims=True)
             std = returns.std(axis=(0, 1), keepdims=True) + 1e-6
-        assert mean is not None, "train split must be processed first — stats are derived from it"
+        elif mean is None or std is None:
+            raise RuntimeError("Train split must be processed before validation and test.")
 
         np.savez(
-            PROCESSED_DIR / f"heston_{split}.npz",
+            processed_dir / f"heston_{split}.npz",
             paths=returns,  # log-returns, NOT normalized
             mean=mean,
             std=std,
         )
-        print(f"Processed {split}: {raw['paths'].shape} prices -> {returns.shape} log-returns")
+        print(f"Processed {split}: {returns.shape} log-returns")
 
 
 if __name__ == "__main__":
