@@ -5,8 +5,7 @@ Domain-agnostic flow matching engine for multivariate time series generation, fo
 ## Setup
 
 ```bash
-uv venv
-uv sync --extra dev
+uv sync --group dev
 ```
 
 ## Data
@@ -14,6 +13,6 @@ uv sync --extra dev
 Synthetic multivariate Heston paths (SDE-simulated, ground-truth-controlled). A real-world benchmark (ETT/Electricity/Traffic/OHLCV) will be added as the primary real-data evaluation.
 
 ```bash
-uv run python scripts/generate_synthetic.py   # -> data/raw/heston_{train,val,test}.npz
-uv run python scripts/process_data.py         # -> data/processed/heston_{train,val,test}.npz (log-returns)
+uv run python scripts/data/generate_heston.py  # -> data/raw/heston_{train,val,test}.npz
+uv run python scripts/data/process_heston.py   # -> data/processed/heston_{train,val,test}.npz (log-returns)
 ```
